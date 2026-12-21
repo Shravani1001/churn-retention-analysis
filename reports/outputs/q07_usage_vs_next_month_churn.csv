@@ -1,0 +1,5 @@
+logins_quartile,min_logins,max_logins,account_months,cancelled_next_month,next_month_churn_rate
+1,0,5,15536,1132,0.0729
+2,5,7,15536,819,0.0527
+3,7,11,15536,678,0.0436
+4,11,79,15536,442,0.0285

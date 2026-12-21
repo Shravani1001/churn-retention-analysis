@@ -1,0 +1,12 @@
+feature,coef_std,odds_ratio
+num__logins,-0.5563,0.5734
+cat__plan_premium,-0.4297,0.6507
+num__logins_change,0.2672,1.3063
+num__promo_ends_next_month,0.1716,1.1872
+num__tenure_month,-0.1659,0.8471
+cat__plan_standard,-0.159,0.853
+cat__channel_partner_promo,-0.1553,0.8562
+cat__channel_referral,-0.0973,0.9073
+cat__channel_paid_search,-0.029,0.9714
+num__promo,0.0231,1.0234
+num__tickets_last_2m,-0.0067,0.9933

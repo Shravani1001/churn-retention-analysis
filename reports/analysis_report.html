@@ -1,0 +1,59 @@
+<!doctype html><html lang='en'><meta charset='utf-8'><title>Churn and retention analysis</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#191919}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:4px 10px;text-align:right}td:first-child,th:first-child{text-align:left}blockquote{background:#f3f3f3;margin:0;padding:.5rem 1rem;border-left:4px solid #257de0}code{background:#f3f3f3;padding:1px 4px}</style><body><h1>Churn and retention analysis — fictional subscription business</h1>
+<blockquote><b>All data is simulated</b> (<code>churnlab/generate.py</code>, seed 42). It demonstrates method on planted patterns; it says nothing about any real company.</blockquote>
+<blockquote>Numbers below are produced by <code>python -m churnlab all</code> and copied from <code>reports/outputs/</code> and <code>reports/model/</code>.</blockquote>
+<h2>Question</h2>
+<p>Where and when do subscribers leave, which segments retain better, and how far can simple history-based features flag next-month cancellations?</p>
+<h2>Definitions</h2>
+<ul>
+<li><b>Cohort entry</b>: calendar month of <code>signup_date</code>. <b>Active in a month</b>: the account has a row for that month (a cancellation month counts as active: the customer was billed for it).</li>
+<li><b>Churn</b>: cancellation request (voluntary, or involuntary = failed payment). Monthly churn rate = cancels in month / accounts active at the start of the month (tenure &gt; 0). Same-month sign-up-and-cancel accounts are shown separately.</li>
+<li><b>Retention at offset k</b>: share of a cohort still active in month cohort+k.</li>
+<li><b>Right-censoring</b>: data extract date is 2025-12-15, so December 2025 is incomplete and <b>excluded everywhere</b>. Cohort/offset cells that are not yet observed are left blank, never treated as churn. Accounts that have not cancelled leave the risk set after their last observed month.</li>
+</ul>
+<h2>Data</h2>
+<p>9,200 accounts, 76,583 account-months, 3,729 cancellations in observed months, Jan 2024 – Dec 2025 (partial).</p>
+<h2>Findings</h2>
+<ol>
+<li>1. <b>Retention curves decay steadily.</b> Month-12 retention for the three plans, from life-table survival: basic 50%, standard 55%, premium 63%. Average monthly churn in 2025 (complete months): 4.6% of accounts active at month start.</li>
+<li>2. <b>Plan differences.</b> Retention at month 12 — basic 50.2% (95% CI 48.0%–52.4%, n=1,984); standard 54.5% (95% CI 51.9%–57.1%, n=1,383); premium 62.9% (95% CI 59.0%–66.7%, n=601). Basic and premium intervals do not overlap. Plan was generated with different hazards, so this recovers a planted effect; in real data plan mix would be confounded with customer type.</li>
+<li>3. <b>Promo cliff.</b> Accounts on the 50%-off first-3-months promo cancel at 14.5% in tenure month 3 (n at risk 1,561) versus 5.1% for non-promo accounts in the same tenure month. See figure 3. Month-12 retention: promo 48.6% (95% CI 45.6%–51.6%, n=1,037) vs non-promo 55.4% (95% CI 53.6%–57.2%, n=2,931).</li>
+<li>4. <b>Channel.</b> Month-12 retention: referral 60.3% (95% CI 56.3%–64.2%, n=585); organic 55.7% (95% CI 53.1%–58.2%, n=1,446); paid search 50.3% (95% CI 47.4%–53.1%, n=1,154); partner promo 49.8% (95% CI 46.3%–53.3%, n=783). Several intervals overlap; treat the ordering of organic / paid search / partner promo as unproven.</li>
+<li>5. <b>Early tenure dominates churn.</b> 45% of churned accounts left within tenure months 0–2, but this is partly because everyone passes through those months while later buckets are still censored.</li>
+<li>6. <b>Stated reasons</b> (n=3,729): not_using 28%, price 19%, switched_competitor 16%, other 15%, payment_failed 11%, technical_issues 11%. Reasons are self-reported.</li>
+<li>7. <b>Usage is associated with churn, not shown to cause it.</b> Next-month churn falls from 7.3% (lowest login quartile) to 2.9% (highest). In this simulation a hidden engagement score drives both logins and cancellation by construction, so low logins are a symptom marker, not a lever; boosting logins artificially would not be expected to retain anyone.</li>
+</ol>
+<p><img alt='Retention heatmap' src='figures/01_retention_heatmap.png'></p>
+<p><img alt='Survival by plan' src='figures/02_survival_by_plan.png'></p>
+<p><img alt='Hazard promo' src='figures/03_hazard_promo.png'></p>
+<p><img alt='Reasons' src='figures/04_churn_reasons.png'></p>
+<h2>Logistic baseline (after the descriptive work)</h2>
+<ul>
+<li>Task: from end-of-month features, flag accounts that will request cancellation <b>next</b> month. Features: plan, channel, promo, promo_ends_next_month, tenure_month, logins, logins_change, tickets_last_2m. No cancellation-derived field is used.</li>
+<li>Chronological split by label month: train 2024-02 to 2025-03 (27,380 rows, 5.5% positive); validation 2025-04 to 2025-06 (threshold chosen here: 0.56); test 2025-07 to 2025-11 (23,213 rows, 4.4% positive).</li>
+<li>Class imbalance is severe, so accuracy is not reported. Test results:</li>
+</ul>
+<table>
+<tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1</th><th>Share flagged</th></tr>
+<tr><td>logistic_regression</td><td>0.094</td><td>0.317</td><td>0.145</td><td>14.8%</td></tr>
+<tr><td>always_churn</td><td>0.044</td><td>1.000</td><td>0.084</td><td>100.0%</td></tr>
+<tr><td>never_churn</td><td>0.000</td><td>0.000</td><td>0.000</td><td>0.0%</td></tr>
+<tr><td>random_at_train_base_rate</td><td>0.045</td><td>0.056</td><td>0.050</td><td>5.5%</td></tr>
+<tr><td>rule_logins_le_4</td><td>0.061</td><td>0.342</td><td>0.104</td><td>24.5%</td></tr>
+</table>
+<p>Logistic average precision on test: 0.091 (base rate 0.044).</p>
+<p><b>Reading it honestly:</b> the model beats trivial baselines (F1 0.145 vs 0.084 for flag-everyone and 0.050 for random), but precision is only 9.4%: roughly 11 flagged accounts for every real cancellation. It is a weak, screening-grade signal, not an accurate predictor. Coefficients (standardised) are associations: see <code>reports/model/coefficients.csv</code>.</p>
+<h2>Limitations</h2>
+<ul>
+<li>Synthetic data with planted effects; effect sizes are not evidence about real businesses.</li>
+<li>Retention differences between segments are descriptive; no causal claims (price, promo, plan, channel and engagement are all entangled in the generator and would be in real life).</li>
+<li>Later cohorts have fewer observable offsets, so long-horizon cells rest on early cohorts only; check <code>n_eligible</code>.</li>
+<li>The simulation has no seasonality, reactivation, plan changes or price changes.</li>
+<li>Test window is a single 5-month span; no repeated-split uncertainty was estimated.</li>
+</ul>
+<h2>Recommendations (if this were real data)</h2>
+<ol>
+<li>1. Investigate the month-3 promo cliff with an experiment (e.g. step-up pricing or a longer taper) before concluding price is the cause.</li>
+<li>2. Watch early-tenure cohorts weekly; a first-90-days intervention has the largest pool of at-risk accounts.</li>
+<li>3. Treat low-engagement flags as a triage list for outreach tests, not a retention lever, and measure uplift with a holdout.</li>
+<li>4. Collect cancellation-reason data more consistently and add a payment-failure retry flow for involuntary churn.</li>
+</ol></body></html>

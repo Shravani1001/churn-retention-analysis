@@ -1,0 +1,9 @@
+status,tenure_bucket,accounts,share,median_tenure_in_bucket
+active_censored,0-2,1119,0.2136,1.0
+active_censored,3-5,913,0.1743,4.0
+active_censored,6-11,1443,0.2754,8.0
+active_censored,12+,1764,0.3367,16.0
+churned,0-2,1687,0.4524,1.0
+churned,3-5,910,0.244,3.0
+churned,6-11,768,0.206,8.0
+churned,12+,364,0.0976,14.0
