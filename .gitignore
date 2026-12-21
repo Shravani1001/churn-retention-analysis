@@ -5,3 +5,15 @@ __pycache__/
 data/
 *.duckdb
 .env
+
+# extra safety
+.env.*
+!.env.example
+*.zip
+*.pem
+*.key
+*.pyc
+*.egg-info/
+dist/
+build/
+.DS_Store
